@@ -5,8 +5,10 @@
  * values once and the whole terminal follows.
  *
  * The terminal ships with a deterministic simulation so the UI is fully alive
- * before the backend exists (see `protocol.ts`). Point the env vars below at
- * real services and `api.ts` will prefer live data automatically.
+ * before the backend exists (see `protocol.ts`). The env vars below switch the
+ * two seams that are already wired for live services: Mr. CAT's answers and the
+ * PRO balance check. The stats, screener and airdrop history are still
+ * simulated until `protocol.ts` is pointed at a real indexer.
  */
 
 const env = import.meta.env
