@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import {
   apr,
+  byCapacity,
+  carryPerMillionPerDay,
   fmtApr,
   fmtBps,
   fmtCompactUsd,
@@ -13,6 +15,7 @@ import {
   type FundingQuote,
 } from '../lib/funding'
 import { VENUES, byId } from '../lib/venues'
+import { CLASS_LABEL, classify, isRwa } from '../lib/markets'
 import { marketsIn, useNow } from '../lib/data'
 import { ConfBadge } from './Confidence'
 
@@ -117,20 +120,41 @@ export function FundingMatrix({ quotes }: { quotes: FundingQuote[] }) {
   )
 }
 
-/** Best long/short venue pairings, ranked by gross hourly edge. */
-export function PairRanker({ quotes, limit = 12 }: { quotes: FundingQuote[]; limit?: number }) {
+export type PairSort = 'edge' | 'capacity'
+
+/**
+ * Best long/short venue pairings.
+ *
+ * Two orderings, and the second is usually the one that matters. Sorting by
+ * edge finds the fattest rate; sorting by capacity finds the most OI you can
+ * actually hold at a free or negative carry, which is what points accrue to.
+ */
+export function PairRanker({
+  quotes,
+  limit = 12,
+  sort = 'edge',
+  filter,
+}: {
+  quotes: FundingQuote[]
+  limit?: number
+  sort?: PairSort
+  filter?: (market: string) => boolean
+}) {
   const ranked = useMemo(() => {
     const byMarket = new Map<string, FundingQuote[]>()
     for (const q of quotes) {
+      if (filter && !filter(q.market)) continue
       const list = byMarket.get(q.market) ?? []
       list.push(q)
       byMarket.set(q.market, list)
     }
-    return [...byMarket.values()]
-      .flatMap((qs) => rankPairs(qs, roundTripFeeBps))
-      .sort((a, b) => b.edge.grossHourlyBps - a.edge.grossHourlyBps)
-      .slice(0, limit)
-  }, [quotes, limit])
+    const all = [...byMarket.values()].flatMap((qs) => rankPairs(qs, roundTripFeeBps))
+    const ordered =
+      sort === 'capacity'
+        ? byCapacity(all)
+        : all.sort((a, b) => b.edge.grossHourlyBps - a.edge.grossHourlyBps)
+    return ordered.slice(0, limit)
+  }, [quotes, limit, sort, filter])
 
   if (!ranked.length) {
     return (
@@ -150,22 +174,33 @@ export function PairRanker({ quotes, limit = 12 }: { quotes: FundingQuote[]; lim
         <thead>
           <tr>
             <th>Market</th>
+            <th>Class</th>
             <th>Long (pay)</th>
             <th>Short (earn)</th>
             <th className="num">Gross edge</th>
-            <th className="num">Gross APR</th>
+            <th className="num">Carry / $1M / day</th>
+            <th className="num">Capacity (OI)</th>
             <th className="num">Fees</th>
             <th className="num">Breakeven</th>
           </tr>
         </thead>
         <tbody>
-          {ranked.map((r, i) => (
+          {ranked.map((r, i) => {
+            const cls = classify(r.long.market)
+            const carry = carryPerMillionPerDay(r.edge.grossHourlyBps)
+            return (
             <tr key={`${r.long.market}-${r.long.venueId}-${r.short.venueId}-${i}`}>
               <td className="strong">{r.long.market}</td>
+              <td className={isRwa(cls) ? 'pos' : 'dim'} style={{ fontSize: 10.5 }}>
+                {CLASS_LABEL[cls]}
+              </td>
               <td className="dim">{byId(r.long.venueId)?.name ?? r.long.venueId}</td>
               <td className="dim">{byId(r.short.venueId)?.name ?? r.short.venueId}</td>
               <td className="num pos">{fmtBps(r.edge.grossHourlyBps)}/h</td>
-              <td className="num pos">{fmtApr(r.edge.grossApr)}</td>
+              <td className={`num ${carry <= 0 ? 'pos' : 'neg'}`} title={fmtApr(r.edge.grossApr)}>
+                {carry <= 0 ? `−${fmtCompactUsd(Math.abs(carry)).replace('−', '')}` : fmtCompactUsd(carry)}
+              </td>
+              <td className="num dim">{r.oiUsd === null ? '—' : fmtCompactUsd(r.oiUsd)}</td>
               <td className="num dim">
                 {r.feesKnown ? (
                   `${r.edge.totalFeeBps.toFixed(1)}bp`
@@ -179,23 +214,33 @@ export function PairRanker({ quotes, limit = 12 }: { quotes: FundingQuote[]; lim
                   : fmtDuration(r.edge.breakevenHours)}
               </td>
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
-      {anyUnknownFees && (
-        <div
-          style={{
-            padding: '10px 12px',
-            borderTop: '1px solid var(--line)',
-            color: 'var(--fg-faint)',
-            fontSize: 11,
-          }}
-        >
-          Rows marked <span className="dim">unknown</span> involve a venue with no confirmed fee
-          schedule. Gross edge is still correct — it depends only on the two rates — but breakeven
-          and net cannot be computed, so they are left blank rather than shown optimistically.
-        </div>
-      )}
+      <div
+        style={{
+          padding: '10px 12px',
+          borderTop: '1px solid var(--line)',
+          color: 'var(--fg-faint)',
+          fontSize: 11,
+          lineHeight: 1.65,
+        }}
+      >
+        <strong style={{ color: 'var(--fg-dim)' }}>Carry / $1M / day</strong> is the figure the
+        farming conversation is actually conducted in. A negative number in green means the
+        position pays you to hold it — the carry is free and the points come at no cost.{' '}
+        <strong style={{ color: 'var(--fg-dim)' }}>Capacity</strong> is open interest on the
+        thinner leg, which is what caps the size you can actually run.
+        {anyUnknownFees && (
+          <>
+            {' '}
+            Rows showing <span className="dim">unknown</span> fees involve a venue with no
+            confirmed schedule — gross edge is still correct, but breakeven cannot be computed and
+            is left blank rather than shown optimistically.
+          </>
+        )}
+      </div>
     </div>
   )
 }

@@ -118,6 +118,11 @@ export interface RankedPair {
   edge: PairEdge
   /** False when either venue publishes no fee we could confirm. */
   feesKnown: boolean
+  /**
+   * Open interest on the *thinner* leg, which is what actually caps the size
+   * you can run. Null when either leg does not report OI.
+   */
+  oiUsd: number | null
 }
 
 /**
@@ -151,12 +156,32 @@ export function rankPairs(
         { venueId: a.venueId, quote: a, roundTripFeeBps: aFee ?? 0 },
         { venueId: b.venueId, quote: b, roundTripFeeBps: bFee ?? 0 },
       )
-      if (edge.grossHourlyBps > 0) out.push({ long: a, short: b, edge, feesKnown })
+      const oiUsd =
+        a.openInterestUsd != null && b.openInterestUsd != null
+          ? Math.min(a.openInterestUsd, b.openInterestUsd)
+          : null
+
+      if (edge.grossHourlyBps > 0) out.push({ long: a, short: b, edge, feesKnown, oiUsd })
     }
   }
 
   return out.sort((x, y) => y.edge.grossHourlyBps - x.edge.grossHourlyBps)
 }
+
+/**
+ * Rank by capacity rather than by rate.
+ *
+ * A 3bp/hour edge on a market with $200k of OI is a worse farm than 0.8bp/hour
+ * on one with $20M, because points accrue to OI held and the thin market caps
+ * how much you can hold. This sorts by the carry-adjusted capacity actually
+ * available: OI you can run, weighted by whether the carry is free.
+ */
+export const byCapacity = (pairs: RankedPair[]): RankedPair[] =>
+  [...pairs].sort((x, y) => {
+    const xs = (x.oiUsd ?? 0) * Math.max(0, x.edge.grossHourlyBps)
+    const ys = (y.oiUsd ?? 0) * Math.max(0, y.edge.grossHourlyBps)
+    return ys - xs
+  })
 
 /* ------------------------------------------------------------------ *
  * Settlement clock
@@ -257,6 +282,45 @@ export const netPnl = (
   edge: PairEdge,
   hours: number,
 ): number => notionalUsd * fromBps(edge.netBpsOverHours(hours))
+
+/* ------------------------------------------------------------------ *
+ * Carry, expressed the way people actually quote it
+ * ------------------------------------------------------------------ */
+
+/**
+ * Carry cost per $1M of notional per day.
+ *
+ * Positive means the position costs you that much to hold; negative means it
+ * pays you. This is the unit the farming conversation is actually conducted in
+ * — figures like "$49 per million" or "$70–80 for $1m" — and it is directly
+ * comparable to them, unlike an APR.
+ *
+ * Note the sign flip against `grossHourlyBps`: a positive edge is income, so it
+ * shows here as a negative cost.
+ */
+export const carryPerMillionPerDay = (grossHourlyBps: number): number =>
+  -(1_000_000 * fromBps(grossHourlyBps) * 24)
+
+/** Same, over an arbitrary window. */
+export const carryPerMillion = (grossHourlyBps: number, hours: number): number =>
+  -(1_000_000 * fromBps(grossHourlyBps) * hours)
+
+/**
+ * How much open interest a carry budget buys, in OI-dollar-hours.
+ *
+ * Points accrue to OI held over time, so this — not APR — is the quantity a
+ * farmer is actually purchasing with their funding spend. Returns `Infinity`
+ * when carry is zero or negative, because at that point the budget is not the
+ * binding constraint: margin, depth and venue limits are.
+ */
+export function oiHoursPerDollar(grossHourlyBps: number): number {
+  const costPerOiDollarHour = -fromBps(grossHourlyBps)
+  if (costPerOiDollarHour <= 0) return Infinity
+  return 1 / costPerOiDollarHour
+}
+
+/** True when the pair pays you to hold it — the state worth engineering toward. */
+export const isFreeCarry = (grossHourlyBps: number): boolean => grossHourlyBps > 0
 
 /* ------------------------------------------------------------------ *
  * Points economics — the reason this desk exists

@@ -10,6 +10,7 @@ import {
 import { DataBanner } from '../components/Chrome'
 import type { LoadState } from '../lib/data'
 import { VENUES, coverage } from '../lib/venues'
+import { classify, isRwa } from '../lib/markets'
 
 /**
  * What the desk actually knows, stated up front.
@@ -183,7 +184,36 @@ export default function Desk({ state }: { state: LoadState }) {
       </Reveal>
 
       <Reveal>
-        <SectionHead index="04" title="Collector" sub="what is and is not wired" />
+        <SectionHead
+          index="04"
+          title="RWA capacity"
+          sub="where the negative carry usually is"
+        />
+        <Panel
+          title="RWA pairs by holdable OI"
+          accent="amber"
+          meta="sorted by capacity, not by rate"
+          flush
+        >
+          <PairRanker quotes={quotes} sort="capacity" filter={(m) => isRwa(classify(m))} />
+        </Panel>
+        <div className="banner info" style={{ marginTop: 12, marginBottom: 0 }}>
+          <span className="icon">◆</span>
+          <div>
+            <b>Why this panel is sorted differently</b>
+            Points accrue to open interest held over time, so the fattest rate is not the best
+            farm — the most OI you can hold at a free or negative carry is. A 3bp/hour edge on a
+            market with $200k of depth is worse than 0.8bp/hour on one with $20M. RWA and equity
+            perps on these venues carry fewer arbitrageurs than crypto majors, which is why
+            negative carry tends to show up here first.{' '}
+            <Link to="/guide#rwa">The guide covers the trade-offs</Link> — session gaps and
+            weekend risk are real and specific to this class.
+          </div>
+        </div>
+      </Reveal>
+
+      <Reveal>
+        <SectionHead index="05" title="Collector" sub="what is and is not wired" />
         <Panel title="Adapter status" accent="amber" flush>
           <CollectorStatus venues={snapshot?.venues ?? []} />
         </Panel>

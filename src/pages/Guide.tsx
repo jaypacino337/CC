@@ -4,15 +4,16 @@ import { SectionHead } from '../components/Panel'
 const TOC = [
   ['mechanics', '01 · What funding is'],
   ['objective', '02 · The tokenless objective'],
-  ['normalise', '03 · The interval trap'],
-  ['timing', '04 · Payout timing'],
-  ['construct', '05 · Constructing the trade'],
-  ['costs', '06 · The full cost stack'],
-  ['worked', '07 · A worked example'],
-  ['historical', '08 · Using history'],
-  ['risk', '09 · Risk register'],
-  ['automation', '10 · The automation ladder'],
-  ['checklist', '11 · Operating checklist'],
+  ['rwa', '03 · Why RWA pairs'],
+  ['normalise', '04 · The interval trap'],
+  ['timing', '05 · Payout timing'],
+  ['construct', '06 · Constructing the trade'],
+  ['costs', '07 · The full cost stack'],
+  ['worked', '08 · A worked example'],
+  ['historical', '09 · Using history'],
+  ['risk', '10 · Risk register'],
+  ['automation', '11 · The automation ladder'],
+  ['checklist', '12 · Operating checklist'],
 ]
 
 export default function Guide() {
@@ -142,7 +143,85 @@ rate < 0   perp trading below index   →  SHORTS PAY LONGS`}</code>
             </blockquote>
 
             {/* ---------------------------------------------------------- */}
-            <h3 id="normalise">03 · The interval trap</h3>
+            <h3 id="rwa">03 · Why RWA pairs, specifically</h3>
+            <p>
+              Once you accept that the position is a ticket rather than a trade, the question
+              becomes: where can I hold the most open interest, for the longest, at the lowest
+              carry? That question has a consistent answer on these venues, and it is not BTC.
+            </p>
+            <p>
+              Crypto majors are the most heavily arbitraged funding markets that exist. A
+              dislocation in BTC or ETH funding is competed away quickly by people with better
+              infrastructure than yours. <strong>RWA and equity perps are different.</strong> They
+              are newer, they sit on venues most funding bots have not integrated, and the natural
+              flow is lopsided — people want leveraged long exposure to a handful of well-known
+              names and nobody is naturally short. That imbalance is exactly what a positive
+              funding rate is, and it tends to persist longer here than in crypto simply because
+              fewer participants are set up to collect it.
+            </p>
+            <p>
+              Two of the six venues here are RWA-heavy by design: Arcus lists a reported 95 stock
+              tokens plus 35 RWA perps, and Ondo Perps is built on tokenized equity collateral.
+              That is a large surface of thinly-arbitraged markets.
+            </p>
+
+            <h4>Rate is not the metric. Capacity is.</h4>
+            <p>
+              This is the part that gets inverted most often. If points accrue to OI held over
+              time, then a 3bp/hour edge on a market with $200k of open interest is a{' '}
+              <em>worse farm</em> than 0.8bp/hour on one with $20M — the first caps you at a
+              position too small to matter, for the same management effort. What you are buying is{' '}
+              <strong>OI-hours</strong>, and a fat rate is worthless if you cannot size into it.
+            </p>
+            <p>
+              So the RWA panel on the desk is sorted by holdable capacity rather than by rate, and
+              the figure it leads with is <strong>carry per $1M per day</strong> — the unit this
+              conversation is actually conducted in, and directly comparable to the numbers people
+              quote publicly. Negative and green means the position pays you to hold it. At that
+              point the points are free and the airdrop is pure upside on a book that was already
+              profitable.
+            </p>
+            <blockquote>
+              &ldquo;Small RWA pairs&rdquo; is a real strategy statement, not a vibe. Small enough
+              that no bot has bothered, deep enough that you can hold size, on the side of the flow
+              that pays you. Those three conditions rarely coincide in crypto majors and routinely
+              coincide in equity perps.
+            </blockquote>
+
+            <h4>What you take on in exchange</h4>
+            <p>RWA is not a free lunch, and its risks are specific rather than general:</p>
+            <ul>
+              <li>
+                <strong>The underlying closes.</strong> Equity and index perps track something with
+                a closing bell. A book that is perfectly neutral at the close can gap through your
+                margin on an overnight earnings release or a weekend headline, and you cannot
+                rebalance into a market that is shut.
+              </li>
+              <li>
+                <strong>Funding behaves differently across the gap.</strong> A 24/7 funding rate on
+                an instrument whose underlying trades eight hours a day is doing something
+                structurally different from a crypto pair. Do not assume weekday behaviour holds
+                over a weekend — measure it before you rely on it.
+              </li>
+              <li>
+                <strong>Depth is genuinely thin.</strong> The same absence of competition that
+                leaves the rate on the table also means you may not exit at size in a hurry. Size
+                by the depth of the thinner leg, always.
+              </li>
+              <li>
+                <strong>Halts and corporate actions.</strong> Trading halts, circuit breakers,
+                splits and dividends have no crypto equivalent, and venues handle them
+                inconsistently. Read how yours does before you are holding through one.
+              </li>
+            </ul>
+            <p>
+              None of that argues against the trade. It argues for holding it at low leverage with
+              a real margin buffer — the same conclusion the rest of this guide reaches by a
+              different route.
+            </p>
+
+            {/* ---------------------------------------------------------- */}
+            <h3 id="normalise">04 · The interval trap</h3>
             <p>
               This is the single most common way to lose money in this strategy while believing you
               are up, so it gets its own section.
@@ -182,7 +261,7 @@ APR    = hourly × 8760`}</code>
             </p>
 
             {/* ---------------------------------------------------------- */}
-            <h3 id="timing">04 · Payout timing, and the mismatch</h3>
+            <h3 id="timing">05 · Payout timing, and the mismatch</h3>
             <p>
               Funding is not continuous. It lands in discrete payments at interval boundaries, and
               you must be holding the position <strong>at the boundary</strong> to be paid. Holding
@@ -223,7 +302,7 @@ APR    = hourly × 8760`}</code>
             </p>
 
             {/* ---------------------------------------------------------- */}
-            <h3 id="construct">05 · Constructing the trade</h3>
+            <h3 id="construct">06 · Constructing the trade</h3>
             <h4>Choose the structure</h4>
             <p>There are three ways to be delta-neutral here, in increasing order of annoyance:</p>
             <ul>
@@ -268,7 +347,7 @@ APR    = hourly × 8760`}</code>
             </p>
 
             {/* ---------------------------------------------------------- */}
-            <h3 id="costs">06 · The full cost stack</h3>
+            <h3 id="costs">07 · The full cost stack</h3>
             <p>
               Almost every failed version of this trade fails because something in this list was
               left out of the model.
@@ -355,7 +434,7 @@ APR    = hourly × 8760`}</code>
             </p>
 
             {/* ---------------------------------------------------------- */}
-            <h3 id="worked">07 · A worked example</h3>
+            <h3 id="worked">08 · A worked example</h3>
             <p>
               Arithmetic only — the rates below are <strong>illustrative</strong>, not quotes. Put
               real numbers from the matrix into the <Link to="/calc">calculator</Link>.
@@ -405,7 +484,7 @@ Net of carry      $60,000 + $2,756 = $62,756`}</code>
             </p>
 
             {/* ---------------------------------------------------------- */}
-            <h3 id="historical">08 · Using history properly</h3>
+            <h3 id="historical">09 · Using history properly</h3>
             <p>
               A live snapshot tells you what funding is now. It tells you nothing about whether it
               persists, and persistence is the entire thesis when your breakeven is measured in
@@ -461,7 +540,7 @@ Net of carry      $60,000 + $2,756 = $62,756`}</code>
             </ol>
 
             {/* ---------------------------------------------------------- */}
-            <h3 id="risk">09 · Risk register</h3>
+            <h3 id="risk">10 · Risk register</h3>
             <p>
               Delta-neutral is not risk-free. It removes one risk — direction — and leaves every
               other one intact.
@@ -571,7 +650,7 @@ Net of carry      $60,000 + $2,756 = $62,756`}</code>
             </table>
 
             {/* ---------------------------------------------------------- */}
-            <h3 id="automation">10 · The automation ladder</h3>
+            <h3 id="automation">11 · The automation ladder</h3>
             <p>
               You do not need a market making bot to do this. Timber&rsquo;s point stands: the bot
               is optimising execution, and execution is not where the edge is — leg selection and
@@ -633,7 +712,7 @@ for (const p of rankPairs(snap.quotes, roundTripFeeBps)) {
             </p>
 
             {/* ---------------------------------------------------------- */}
-            <h3 id="checklist">11 · Operating checklist</h3>
+            <h3 id="checklist">12 · Operating checklist</h3>
             <h4>Before entering</h4>
             <ul>
               <li>Confirm the funding interval on both venues, from the venue itself.</li>
