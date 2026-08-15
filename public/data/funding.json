@@ -1,0 +1,6 @@
+{
+  "_comment": "Empty snapshot. Run `node collector/index.mjs` to populate. The desk shows NO DATA while generatedAt is null — that is intended, not a bug.",
+  "generatedAt": null,
+  "venues": [],
+  "quotes": []
+}

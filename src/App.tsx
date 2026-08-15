@@ -1,14 +1,13 @@
 import { useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
-import { Boot } from './components/Boot'
-import { CatField } from './components/CatField'
-import { StatusBar } from './components/StatusBar'
-import { Tape, TopBar } from './components/TopBar'
-import CatScan from './pages/CatScan'
-import Pro from './pages/Pro'
-import Terminal from './pages/Terminal'
+import { StatusBar, Tape, TopBar } from './components/Chrome'
+import { useSnapshot } from './lib/data'
+import Automate from './pages/Automate'
+import Calc from './pages/Calc'
+import Desk from './pages/Desk'
+import Guide from './pages/Guide'
+import Venues from './pages/Venues'
 
-/** Anchor links aside, every route change starts at the top. */
 function ScrollReset() {
   const { pathname, hash } = useLocation()
   useEffect(() => {
@@ -19,11 +18,13 @@ function ScrollReset() {
 }
 
 export default function App() {
+  // One snapshot for the whole app — every page reads the same state, so the
+  // desk and the calculator can never disagree about what the data says.
+  const state = useSnapshot()
+
   return (
     <>
       <div className="ambient" aria-hidden="true" />
-      <CatField />
-      <Boot />
 
       <TopBar />
       <Tape />
@@ -31,14 +32,16 @@ export default function App() {
 
       <main>
         <Routes>
-          <Route path="/" element={<Terminal />} />
-          <Route path="/scan" element={<CatScan />} />
-          <Route path="/pro" element={<Pro />} />
-          <Route path="*" element={<Terminal />} />
+          <Route path="/" element={<Desk state={state} />} />
+          <Route path="/venues" element={<Venues />} />
+          <Route path="/calc" element={<Calc state={state} />} />
+          <Route path="/guide" element={<Guide />} />
+          <Route path="/automate" element={<Automate state={state} />} />
+          <Route path="*" element={<Desk state={state} />} />
         </Routes>
       </main>
 
-      <StatusBar />
+      <StatusBar state={state} />
 
       <div className="scanlines" aria-hidden="true" />
       <div className="vignette" aria-hidden="true" />

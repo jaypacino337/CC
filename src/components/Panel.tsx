@@ -1,15 +1,7 @@
 import type { ReactNode } from 'react'
+import { useReveal } from '../lib/useReveal'
 
 type Accent = 'blue' | 'red' | 'amber' | 'green'
-
-interface PanelProps {
-  title: string
-  accent?: Accent
-  meta?: ReactNode
-  children: ReactNode
-  flush?: boolean
-  className?: string
-}
 
 export function Panel({
   title,
@@ -18,7 +10,14 @@ export function Panel({
   children,
   flush,
   className = '',
-}: PanelProps) {
+}: {
+  title: string
+  accent?: Accent
+  meta?: ReactNode
+  children: ReactNode
+  flush?: boolean
+  className?: string
+}) {
   return (
     <section className={`panel ${className}`}>
       <header className="panel-head">
@@ -38,13 +37,22 @@ export function SectionHead({
 }: {
   index: string
   title: string
-  sub?: string
+  sub?: ReactNode
 }) {
   return (
     <div className="section-head">
       <span className="idx">{index}</span>
       <h2>{title}</h2>
       {sub && <span className="sub">{sub}</span>}
+    </div>
+  )
+}
+
+export function Reveal({ children, id }: { children: ReactNode; id?: string }) {
+  const { ref, shown } = useReveal<HTMLDivElement>()
+  return (
+    <div id={id} ref={ref} className={`section reveal${shown ? ' in' : ''}`}>
+      {children}
     </div>
   )
 }

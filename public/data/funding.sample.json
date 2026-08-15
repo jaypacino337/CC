@@ -1,0 +1,25 @@
+{
+  "_comment": "SAMPLE FIXTURE — invented numbers for local development only. Loaded only with ?sample=1, and the desk shows a red SAMPLE DATA banner for the whole session. The collector must never write a file with sample: true.",
+  "sample": true,
+  "generatedAt": 1755216000000,
+  "venues": [
+    { "venueId": "pacifica", "ok": true, "marketCount": 4, "fetchedAt": 1755216000000 },
+    { "venueId": "variational", "ok": true, "marketCount": 3, "fetchedAt": 1755216000000 },
+    { "venueId": "perpl", "ok": false, "error": "perpl: funding endpoint not mapped. No confirmed endpoint — this adapter is a stub.", "marketCount": 0, "fetchedAt": null },
+    { "venueId": "phoenix", "ok": true, "marketCount": 3, "fetchedAt": 1755216000000 },
+    { "venueId": "ondo", "ok": false, "error": "ondo: funding endpoint and interval both unknown. No confirmed endpoint — this adapter is a stub.", "marketCount": 0, "fetchedAt": null },
+    { "venueId": "arcus", "ok": false, "error": "arcus: funding endpoint not mapped. No confirmed endpoint — this adapter is a stub.", "marketCount": 0, "fetchedAt": null }
+  ],
+  "quotes": [
+    { "venueId": "pacifica", "market": "BTC", "ratePerInterval": 0.0000115, "intervalHours": 1, "observedAt": 1755216000000, "openInterestUsd": 8420000 },
+    { "venueId": "pacifica", "market": "ETH", "ratePerInterval": 0.0000162, "intervalHours": 1, "observedAt": 1755216000000, "openInterestUsd": 3110000 },
+    { "venueId": "pacifica", "market": "SOL", "ratePerInterval": 0.0000241, "intervalHours": 1, "observedAt": 1755216000000, "openInterestUsd": 5240000 },
+    { "venueId": "pacifica", "market": "HYPE", "ratePerInterval": -0.0000088, "intervalHours": 1, "observedAt": 1755216000000, "openInterestUsd": 980000 },
+    { "venueId": "variational", "market": "BTC", "ratePerInterval": 0.0000042, "intervalHours": null, "observedAt": 1755216000000, "openInterestUsd": 19800000 },
+    { "venueId": "variational", "market": "ETH", "ratePerInterval": 0.0000071, "intervalHours": null, "observedAt": 1755216000000, "openInterestUsd": 7650000 },
+    { "venueId": "variational", "market": "SOL", "ratePerInterval": -0.0000031, "intervalHours": null, "observedAt": 1755216000000, "openInterestUsd": 4420000 },
+    { "venueId": "phoenix", "market": "BTC", "ratePerInterval": 0.0000068, "intervalHours": 1, "observedAt": 1755216000000, "openInterestUsd": 2240000 },
+    { "venueId": "phoenix", "market": "ETH", "ratePerInterval": 0.0000205, "intervalHours": 1, "observedAt": 1755216000000, "openInterestUsd": 1180000 },
+    { "venueId": "phoenix", "market": "SOL", "ratePerInterval": 0.0000355, "intervalHours": 1, "observedAt": 1755216000000, "openInterestUsd": 3390000 }
+  ]
+}

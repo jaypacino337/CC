@@ -1,16 +1,21 @@
-# CAT TERMINAL — $CSTR
+# Funding Desk — tokenless perp DEXs
 
-A terminal for a treasury desk with one instruction.
+A funding-rate arbitrage terminal for the six perp DEXs that **have no token yet**:
+Variational, Perpl, Pacifica, Phoenix, Ondo Perps and Arcus.
 
-CAT TERMINAL screens every new pair on Solana, rejects anything that is not a
-cat, buys CAT with what is left, and airdrops SOL to every $CSTR holder on a ten
-minute cycle. Mr. CAT — the desk's chief allocation officer — will tell you why
-he bought something if you ask him.
+[loris.tools](https://loris.tools) already scans funding across 25+ established
+venues with heatmaps, history and a delta-neutral trade workflow. This desk does
+not duplicate that. It covers the pre-token venues, where the objective inverts:
+funding is not the trade, it is the **cost of carrying the position that farms
+the airdrop**. The question stops being "what does this pay" and becomes "what
+does a point cost me" — and the target is a cost per point that is *negative*.
 
 ```
-TERMINAL   the desk: countdown, live stats, Mr. CAT, and the full explainer
-CAT SCAN   every screener verdict and every settled airdrop, on the record
-PRO        holder-only desk, unlocked at 250K $CSTR
+DESK       normalised funding matrix, settlement clocks, ranked pairs
+VENUES     every parameter with a source and a confidence badge
+CALC       net edge, breakeven hold, liquidation distance, cost per point
+GUIDE      the full playbook, mechanics through automation
+AUTOMATE   collector pipeline, scheduling, finishing a stub adapter
 ```
 
 ## Running it
@@ -18,72 +23,101 @@ PRO        holder-only desk, unlocked at 250K $CSTR
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # static bundle in dist/
-npm run preview    # serve the built bundle
+npm run collect    # pull funding → public/data/funding.json
+npm run build
 npm run typecheck
 ```
 
-The output in `dist/` is fully static — drop it on Vercel, Netlify, Cloudflare
-Pages, or any bucket. The only server-side requirement is that unknown paths
-fall back to `index.html`, since routing is client-side.
+`dist/` is fully static. The only hosting requirement is that unknown paths fall
+back to `index.html`, since routing is client-side.
 
-## How it is wired
+## The data rule
 
-| Path | What lives there |
+**The front end never generates a funding number.** Every rate comes from a
+snapshot written by `collector/`. If the collector has not run, the desk shows
+NO DATA and the matrix stays empty — it does not fall back to a plausible
+figure. People size positions off screens like this one.
+
+The same rule governs venue parameters. Everything in `src/lib/venues.ts` is a
+`Fact`, not a bare number, and carries a source and a confidence level that the
+UI renders next to the value:
+
+| Badge | Meaning |
 | --- | --- |
-| `src/lib/config.ts` | Ticker, mint, cycle length, payout share, PRO threshold, links. Start here. |
-| `src/lib/protocol.ts` | The cycle engine — scans, airdrops, running totals, formatters. |
-| `src/lib/mrcat.ts` | Mr. CAT's persona, intents, and slash commands. |
-| `src/lib/holder.ts` | PRO balance verification. |
-| `src/components/` | Panels, tables, countdown, chat, drifting cats. |
-| `src/pages/` | `Terminal`, `CatScan`, `Pro`. |
-| `src/styles/app.css` | The whole design system, one file, tokens at the top. |
+| `VERIFIED` | Read in the venue's own documentation, linked |
+| `REPORTED` | Credible third party; the venue has not confirmed it |
+| `UNVERIFIED` | Nobody has confirmed it — treat as a guess |
+| `CONFLICTING` | Sources disagree; the note explains how |
 
-### The data is simulated until you point it at something real
+Unknown values stay `null` and render as "unknown". Currently **33 of 72
+parameters** across the six venues are pinned down, and the desk says so in its
+own hero rather than burying it.
 
-Every number on the terminal is derived deterministically from the cycle number,
-so history is stable across reloads and devices — a refresh never rewrites the
-past, it only reveals the next cycle. This exists so the interface is complete
-and reviewable before the indexer is. `protocol.ts` is the single seam: replace
-`scansForCycle`, `airdropForCycle` and `stats` with reads from your backend and
-every screen follows, because nothing else generates data.
+Sample data exists for layout review at `?sample=1`, wears a red banner for the
+whole session, and cannot be mistaken for live.
 
-### Environment variables
+### The Variational interval
 
-All optional. Without them the terminal runs on simulation and says so wherever
-it matters.
+Worth calling out because it changes every number computed against that venue.
+Their docs describe the funding window as *inherited* — Bybit's if the market
+trades there, else Binance's, else 1h. Widely-repeated third-party coverage
+instead states a flat 4h. Those imply APRs differing by up to **8×**.
 
-```bash
-VITE_CSTR_MINT=...        # contract address, shown in the UI and used for balance lookups
-VITE_GENESIS=2026-06-01T00:00:00.000Z   # cycle 0 — history is counted from here
-VITE_RPC_URL=...          # Solana RPC; enables real on-chain PRO verification
-VITE_MRCAT_API=...        # chat endpoint; when set, Mr. CAT answers from your model
-```
+The desk refuses to pick. Variational shows `CONFLICTING`, is excluded from pair
+ranking, and its adapter emits `intervalHours: null`. Confirming it against a
+live order ticket is a five-minute job and the single highest-value thing anyone
+can do to this repo.
 
-**`VITE_MRCAT_API`** receives `POST { system, context, messages }` and should
-return `{ reply: string }`. Any failure falls back to the local engine, so the
-chat never goes silent. `system` carries Mr. CAT's persona and `context` carries
-current protocol stats — pass both through to the model so his numbers match the
-tape.
+## Collector
 
-**`VITE_RPC_URL`** switches PRO from the demo gate to a real
-`getTokenAccountsByOwner` lookup. The check is read-only: no wallet connection,
-no signing, no approvals. Keep it that way.
+Six adapters. **Two are wired, four are stubs**, and none has been executed
+against a live endpoint — the environment this was built in had no network
+egress to the venue domains.
 
-## Branding
+| Venue | Interval | Status |
+| --- | --- | --- |
+| Pacifica | 1h `VERIFIED` | History endpoint from docs; market-list path inferred |
+| Variational | **unknown** | Base URL reported, path inferred |
+| Perpl | 1h `REPORTED` | Stub — start at `github.com/PerplFoundation/api-docs` |
+| Phoenix | 1h `REPORTED` | Stub — `docs.phoenix.trade`, or read Solana directly |
+| Ondo | **unknown** | Stub — interval genuinely unconfirmed |
+| Arcus | 1h `REPORTED` | Stub — record the rebate epoch with each quote |
 
-`public/brand/` holds placeholder artwork with swap instructions in its own
-README. The header mark is drawn inline in `src/components/Logo.tsx` so it
-inherits the palette.
+A stub throws a named error, the runner records it, and the desk prints it on
+that venue's card. An empty column labelled "needs endpoint" is honest; a column
+of invented numbers is not.
 
-```
-bg      #06070A      blue  #3B82F6      red    #FF4D4D
-panel   #0A0C12      cyan  #22D3EE      green  #35D6A0      amber #F2B83C
-```
+See [`collector/README.md`](collector/README.md) for adapter contracts,
+scheduling and backfill.
 
-## A note on claims
+## Layout
 
-$CSTR is a memecoin. Distributions depend entirely on trading activity and are
-never guaranteed. The interface is deliberately built so that every figure it
-shows can be checked against a signature, and the disclaimer in the status bar
-should stay there.
+| Path | Contents |
+| --- | --- |
+| `src/lib/venues.ts` | Venue registry — the spine. Start here. |
+| `src/lib/funding.ts` | Normalisation, pair edge, breakeven, risk, points economics |
+| `src/lib/data.ts` | Snapshot loading and the NO DATA / stale states |
+| `collector/` | Adapters and the runner |
+| `src/pages/Guide.tsx` | The playbook |
+
+Rates are stored per settlement interval, exactly as each venue publishes them,
+and normalised to hourly in exactly one place. Adapters that helpfully
+pre-annualise are the most common source of an eight-fold error, and it is
+silent — everything still renders, it is just all wrong.
+
+## Sources
+
+Compiled 15 Aug 2026 from public documentation and third-party coverage:
+Variational, Pacifica and Phoenix docs; the Perpl API repository;
+[loris.tools](https://loris.tools) exchange pages; and published venue reviews.
+Framing on cost-per-point owes a lot to [@0xTimberJ](https://x.com/0xTimberJ).
+
+**None of it was confirmed against a live account.** Funding rates, fee
+schedules and points formulas change without notice. Verify before you size.
+
+## Disclaimer
+
+Not financial advice. Delta-neutral is not risk-free — one-sided liquidation,
+ADL, oracle divergence, venue downtime and points-rule changes are all live
+risks, covered in the guide's risk register. Points programmes are under no
+obligation to pay anything at all.
